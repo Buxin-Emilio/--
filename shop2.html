@@ -1,0 +1,1171 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>星辰美甲 – 预约你的指尖艺术</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: #fffafc;
+        color: #333;
+        line-height: 1.6;
+      }
+      nav {
+        background: #f8e1e7;
+        padding: 12px 24px;
+        display: flex;
+        gap: 12px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        flex-wrap: wrap;
+      }
+      nav a {
+        text-decoration: none;
+        color: #c2185b;
+        font-weight: 600;
+        padding: 6px 14px;
+        border-radius: 20px;
+        transition: background 0.2s;
+        white-space: nowrap;
+      }
+      nav a:hover,
+      nav a.active {
+        background: #fff;
+      }
+      main {
+        max-width: 1000px;
+        margin: 30px auto;
+        padding: 0 20px;
+      }
+      h2 {
+        color: #ad1457;
+        margin-bottom: 20px;
+      }
+      h3 {
+        color: #c2185b;
+        margin: 20px 0 10px;
+      }
+
+      /* 商品卡片网格 */
+      .product-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 24px;
+      }
+      .product-card {
+        background: #fff;
+        border: 1px solid #f0e0e0;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+        transition: transform 0.2s;
+      }
+      .product-card:hover {
+        transform: translateY(-4px);
+      }
+      .product-card img {
+        width: 100%;
+        height: 180px;
+        object-fit: cover;
+        display: block;
+      }
+      .product-info {
+        padding: 16px;
+      }
+      .product-info h3 {
+        font-size: 1.1rem;
+        margin: 0 0 6px;
+      }
+      .product-info .price {
+        color: #e91e63;
+        font-weight: 700;
+        font-size: 1.2rem;
+        margin-bottom: 8px;
+      }
+      .product-info p {
+        color: #666;
+        font-size: 0.9rem;
+      }
+
+      /* 服务列表 */
+      .service-list {
+        list-style: none;
+        padding: 0;
+      }
+      .service-item {
+        background: #fff;
+        border: 1px solid #f0e0e0;
+        border-radius: 10px;
+        padding: 16px 20px;
+        margin-bottom: 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .service-info h4 {
+        margin-bottom: 4px;
+      }
+      .service-info p {
+        color: #666;
+        font-size: 0.9rem;
+      }
+      .service-price {
+        color: #e91e63;
+        font-weight: 700;
+        font-size: 1.1rem;
+      }
+
+      /* 预约页 */
+      .date-block {
+        margin-bottom: 24px;
+      }
+      .date-block h4 {
+        margin-bottom: 10px;
+        background: #fce4ec;
+        padding: 6px 14px;
+        border-radius: 8px;
+        display: inline-block;
+      }
+      .slot-container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .slot-btn {
+        padding: 8px 18px;
+        border: 1px solid #e91e63;
+        background: #fff;
+        color: #333;
+        border-radius: 20px;
+        cursor: pointer;
+        font-size: 0.9rem;
+        transition: all 0.2s;
+      }
+      .slot-btn:hover:not(:disabled) {
+        background: #fce4ec;
+      }
+      .slot-btn.available {
+        border-color: #e91e63;
+        color: #c2185b;
+      }
+      .slot-btn.booked,
+      .slot-btn.past {
+        border-color: #ccc;
+        background: #f0f0f0;
+        color: #999;
+        cursor: not-allowed;
+      }
+      .booking-form {
+        max-width: 400px;
+        margin: 30px auto;
+        background: #fff;
+        border: 1px solid #f0e0e0;
+        border-radius: 12px;
+        padding: 24px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+      }
+      .booking-form h3 {
+        margin: 0 0 20px;
+        color: #ad1457;
+      }
+      .form-group {
+        margin-bottom: 16px;
+      }
+      .form-group label {
+        display: block;
+        margin-bottom: 4px;
+        font-weight: 500;
+      }
+      .form-group input,
+      .form-group select {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        font-size: 1rem;
+      }
+      .btn {
+        background: #e91e63;
+        color: #fff;
+        border: none;
+        padding: 10px 24px;
+        border-radius: 30px;
+        font-size: 1rem;
+        cursor: pointer;
+        font-weight: 600;
+        transition: background 0.2s;
+      }
+      .btn:hover {
+        background: #c2185b;
+      }
+      .btn:disabled {
+        background: #ccc;
+        cursor: not-allowed;
+      }
+      .btn-outline {
+        background: #fff;
+        color: #e91e63;
+        border: 1px solid #e91e63;
+        margin-left: 10px;
+      }
+      .btn-small {
+        padding: 6px 14px;
+        font-size: 0.85rem;
+      }
+      .btn-danger {
+        background: #c62828;
+      }
+      .btn-danger:hover {
+        background: #b71c1c;
+      }
+      .message {
+        margin-top: 16px;
+        font-weight: 600;
+      }
+      .message.success {
+        color: #2e7d32;
+      }
+      .message.error {
+        color: #c62828;
+      }
+      .page {
+        display: none;
+      }
+      .page.active {
+        display: block;
+      }
+
+      /* 耗材表格 */
+      .supply-table {
+        width: 100%;
+        border-collapse: collapse;
+        background: #fff;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      }
+      .supply-table th,
+      .supply-table td {
+        padding: 12px 16px;
+        text-align: left;
+        border-bottom: 1px solid #f0e0e0;
+      }
+      .supply-table th {
+        background: #fce4ec;
+        color: #ad1457;
+        font-weight: 600;
+      }
+      .supply-table .low-stock {
+        color: #c62828;
+        font-weight: 600;
+      }
+      .supply-table .in-stock {
+        color: #2e7d32;
+      }
+
+      /* 耗材卡片 */
+      .supply-card {
+        background: #fff;
+        border: 1px solid #f0e0e0;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .supply-info h4 {
+        margin-bottom: 4px;
+      }
+      .supply-info p {
+        color: #666;
+        font-size: 0.9rem;
+      }
+      .supply-stock {
+        font-weight: 700;
+      }
+      .supply-actions {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+
+      /* 财务面板 */
+      .finance-summary {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 16px;
+        margin-bottom: 30px;
+      }
+      .finance-card {
+        background: #fff;
+        border: 1px solid #f0e0e0;
+        border-radius: 12px;
+        padding: 20px;
+        text-align: center;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+      }
+      .finance-card .number {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #e91e63;
+      }
+      .finance-card .label {
+        color: #666;
+        margin-top: 4px;
+      }
+      .finance-card.income .number {
+        color: #2e7d32;
+      }
+      .finance-card.expense .number {
+        color: #c62828;
+      }
+      .finance-card.profit .number {
+        color: #1565c0;
+      }
+
+      .finance-table {
+        width: 100%;
+        border-collapse: collapse;
+        background: #fff;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      }
+      .finance-table th,
+      .finance-table td {
+        padding: 12px 16px;
+        text-align: left;
+        border-bottom: 1px solid #f0e0e0;
+      }
+      .finance-table th {
+        background: #fce4ec;
+        color: #ad1457;
+        font-weight: 600;
+      }
+
+      .section-divider {
+        margin: 30px 0;
+        border: none;
+        border-top: 2px solid #fce4ec;
+      }
+
+      .filter-bar {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+      }
+      .filter-bar input,
+      .filter-bar select {
+        padding: 8px 12px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <a href="#home" class="nav-link active" data-page="home">💅 首页</a>
+      <a href="#services" class="nav-link" data-page="services">🛎️ 服务项目</a>
+      <a href="#appointment" class="nav-link" data-page="appointment"
+        >📅 在线预约</a
+      >
+      <a href="#supplies" class="nav-link" data-page="supplies">📦 耗材购买</a>
+      <a href="#finance" class="nav-link" data-page="finance">💰 财务报表</a>
+    </nav>
+
+    <main>
+      <!-- ==================== 首页：商品展示 ==================== -->
+      <div id="home-page" class="page active">
+        <h2>✨ 热门美甲款式</h2>
+        <div class="product-grid" id="product-container"></div>
+      </div>
+
+      <!-- ==================== 服务页 ==================== -->
+      <div id="services-page" class="page">
+        <h2>🛎️ 服务项目</h2>
+        <ul class="service-list" id="service-container"></ul>
+      </div>
+
+      <!-- ==================== 预约页 ==================== -->
+      <div id="appointment-page" class="page">
+        <div id="slot-selection">
+          <h2>📅 选择预约时间（未来5天）</h2>
+          <div id="dates-container"></div>
+        </div>
+        <div id="booking-form-container" style="display: none"></div>
+      </div>
+
+      <!-- ==================== 耗材购买页 ==================== -->
+      <div id="supplies-page" class="page">
+        <h2>📦 耗材管理 & 购买</h2>
+        <p style="margin-bottom: 20px; color: #666">
+          管理店内耗材库存，及时补充所需物品
+        </p>
+
+        <!-- 添加新耗材 -->
+        <div
+          style="
+            background: #fff;
+            border: 1px solid #f0e0e0;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 24px;
+          "
+        >
+          <h3 style="margin: 0 0 12px">➕ 添加耗材</h3>
+          <div
+            style="
+              display: flex;
+              gap: 12px;
+              flex-wrap: wrap;
+              align-items: flex-end;
+            "
+          >
+            <div
+              class="form-group"
+              style="margin: 0; flex: 1; min-width: 140px"
+            >
+              <label>名称</label>
+              <input
+                type="text"
+                id="new-supply-name"
+                placeholder="如：甲油胶-正红"
+              />
+            </div>
+            <div
+              class="form-group"
+              style="margin: 0; flex: 1; min-width: 100px"
+            >
+              <label>分类</label>
+              <select id="new-supply-category">
+                <option value="甲油胶">甲油胶</option>
+                <option value="工具">工具</option>
+                <option value="护理品">护理品</option>
+                <option value="饰品">饰品</option>
+                <option value="其他">其他</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin: 0; width: 90px">
+              <label>数量</label>
+              <input type="number" id="new-supply-qty" value="1" min="1" />
+            </div>
+            <div class="form-group" style="margin: 0; width: 100px">
+              <label>单价(¥)</label>
+              <input
+                type="number"
+                id="new-supply-price"
+                value="0"
+                min="0"
+                step="0.01"
+              />
+            </div>
+            <button class="btn btn-small" id="add-supply-btn">添加</button>
+          </div>
+        </div>
+
+        <!-- 库存列表 -->
+        <div id="supply-list-container"></div>
+      </div>
+
+      <!-- ==================== 财务报表页 ==================== -->
+      <div id="finance-page" class="page">
+        <h2>💰 财务报表</h2>
+        <p style="margin-bottom: 20px; color: #666">
+          基于预约订单与耗材支出，自动汇总经营数据
+        </p>
+
+        <!-- 汇总卡片 -->
+        <div class="finance-summary" id="finance-summary"></div>
+
+        <!-- 预约收入明细 -->
+        <h3>📋 预约订单收入明细</h3>
+        <div class="filter-bar">
+          <label>筛选月份：</label>
+          <select id="finance-month-filter">
+            <option value="all">全部</option>
+          </select>
+        </div>
+        <table class="finance-table" id="appointment-finance-table">
+          <thead>
+            <tr>
+              <th>日期</th>
+              <th>时间</th>
+              <th>客户</th>
+              <th>电话</th>
+              <th>服务项目</th>
+              <th>金额(¥)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+
+        <!-- 耗材支出明细 -->
+        <h3>🧾 耗材采购支出明细</h3>
+        <table class="finance-table" id="supply-finance-table">
+          <thead>
+            <tr>
+              <th>购买日期</th>
+              <th>名称</th>
+              <th>分类</th>
+              <th>数量</th>
+              <th>单价(¥)</th>
+              <th>小计(¥)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </main>
+
+    <script>
+      // ==================== 全局数据 ====================
+
+      // 商品列表
+      const products = [
+        {
+          id: 1,
+          name: "法式经典白",
+          price: 128,
+          image: "https://picsum.photos/id/20/400",
+          description: "优雅法式，永不过时",
+        },
+        {
+          id: 2,
+          name: "猫眼星辰",
+          price: 168,
+          image: "https://picsum.photos/id/30/400",
+          description: "磁石猫眼，星光流转",
+        },
+        {
+          id: 3,
+          name: "晕染水彩",
+          price: 188,
+          image: "https://picsum.photos/id/40/400",
+          description: "艺术晕染，独一无二",
+        },
+        {
+          id: 4,
+          name: "渐变樱花",
+          price: 138,
+          image: "https://picsum.photos/id/45/400",
+          description: "粉嫩渐变，少女感十足",
+        },
+        {
+          id: 5,
+          name: "金箔大理石",
+          price: 198,
+          image: "https://picsum.photos/id/50/400",
+          description: "奢华质感，高级感拉满",
+        },
+        {
+          id: 6,
+          name: "卡通手绘",
+          price: 158,
+          image: "https://picsum.photos/id/60/400",
+          description: "可爱手绘，俏皮减龄",
+        },
+      ];
+
+      // 服务项目
+      const services = [
+        {
+          id: 1,
+          name: "基础护理",
+          description: "修型、去死皮、抛光",
+          price: 68,
+          duration: 40,
+        },
+        {
+          id: 2,
+          name: "甲片延长",
+          description: "半贴/全贴甲片延长",
+          price: 150,
+          duration: 90,
+        },
+        {
+          id: 3,
+          name: "卸甲服务",
+          description: "温和卸除甲油胶/延长甲",
+          price: 50,
+          duration: 30,
+        },
+        {
+          id: 4,
+          name: "手部护理",
+          description: "去角质、按摩、手膜",
+          price: 98,
+          duration: 60,
+        },
+        {
+          id: 5,
+          name: "甲面造型设计",
+          description: "立体雕花、贴钻等",
+          price: 220,
+          duration: 120,
+        },
+      ];
+
+      // 预约记录（含服务ID和金额，用于财务）
+      let appointments = [
+        {
+          id: 1,
+          date: "2026-05-10",
+          time: "10:00",
+          customer_name: "张美美",
+          phone: "138****0001",
+          service_id: 1,
+          amount: 68,
+        },
+        {
+          id: 2,
+          date: "2026-05-10",
+          time: "14:00",
+          customer_name: "李露露",
+          phone: "138****0002",
+          service_id: 2,
+          amount: 150,
+        },
+        {
+          id: 3,
+          date: "2026-05-11",
+          time: "11:00",
+          customer_name: "王思思",
+          phone: "138****0003",
+          service_id: 3,
+          amount: 50,
+        },
+        {
+          id: 4,
+          date: "2026-05-12",
+          time: "15:00",
+          customer_name: "赵小花",
+          phone: "138****0004",
+          service_id: 5,
+          amount: 220,
+        },
+        {
+          id: 5,
+          date: "2026-05-13",
+          time: "10:00",
+          customer_name: "陈小雨",
+          phone: "138****0005",
+          service_id: 4,
+          amount: 98,
+        },
+        {
+          id: 6,
+          date: "2026-05-13",
+          time: "13:00",
+          customer_name: "刘安娜",
+          phone: "138****0006",
+          service_id: 1,
+          amount: 68,
+        },
+        {
+          id: 7,
+          date: "2026-05-14",
+          time: "10:00",
+          customer_name: "周莉莉",
+          phone: "138****0007",
+          service_id: 2,
+          amount: 150,
+        },
+      ];
+      let nextAppointmentId = 8;
+
+      // 耗材库存（包含购买记录用于财务）
+      let supplies = [
+        {
+          id: 1,
+          name: "甲油胶-正红",
+          category: "甲油胶",
+          quantity: 15,
+          unitPrice: 25,
+          purchaseDate: "2026-05-01",
+        },
+        {
+          id: 2,
+          name: "甲油胶-裸粉",
+          category: "甲油胶",
+          quantity: 8,
+          unitPrice: 25,
+          purchaseDate: "2026-05-01",
+        },
+        {
+          id: 3,
+          name: "底胶",
+          category: "甲油胶",
+          quantity: 12,
+          unitPrice: 30,
+          purchaseDate: "2026-05-03",
+        },
+        {
+          id: 4,
+          name: "封层胶",
+          category: "甲油胶",
+          quantity: 6,
+          unitPrice: 30,
+          purchaseDate: "2026-05-03",
+        },
+        {
+          id: 5,
+          name: "卸甲液",
+          category: "护理品",
+          quantity: 4,
+          unitPrice: 18,
+          purchaseDate: "2026-05-05",
+        },
+        {
+          id: 6,
+          name: "甲片（半贴）",
+          category: "工具",
+          quantity: 3,
+          unitPrice: 40,
+          purchaseDate: "2026-05-06",
+        },
+        {
+          id: 7,
+          name: "指甲锉条",
+          category: "工具",
+          quantity: 25,
+          unitPrice: 2,
+          purchaseDate: "2026-05-08",
+        },
+        {
+          id: 8,
+          name: "手霜",
+          category: "护理品",
+          quantity: 10,
+          unitPrice: 35,
+          purchaseDate: "2026-05-10",
+        },
+      ];
+      let nextSupplyId = 9;
+
+      // 营业时间段
+      const TIME_SLOTS = [
+        "10:00",
+        "11:00",
+        "12:00",
+        "13:00",
+        "14:00",
+        "15:00",
+        "16:00",
+        "17:00",
+        "18:00",
+      ];
+
+      // ==================== 页面导航 ====================
+      const navLinks = document.querySelectorAll(".nav-link");
+      const pages = {
+        home: document.getElementById("home-page"),
+        services: document.getElementById("services-page"),
+        appointment: document.getElementById("appointment-page"),
+        supplies: document.getElementById("supplies-page"),
+        finance: document.getElementById("finance-page"),
+      };
+
+      function navigateTo(pageName) {
+        navLinks.forEach((l) => l.classList.remove("active"));
+        const activeLink = document.querySelector(`[data-page="${pageName}"]`);
+        if (activeLink) activeLink.classList.add("active");
+        Object.keys(pages).forEach((name) =>
+          pages[name].classList.remove("active"),
+        );
+        pages[pageName].classList.add("active");
+        // 渲染对应页
+        if (pageName === "appointment") renderAppointmentPage();
+        if (pageName === "supplies") renderSupplyList();
+        if (pageName === "finance") renderFinancePage();
+      }
+
+      navLinks.forEach((link) => {
+        link.addEventListener("click", (e) => {
+          e.preventDefault();
+          navigateTo(link.dataset.page);
+        });
+      });
+
+      window.addEventListener("hashchange", () => {
+        const hash = location.hash.replace("#", "");
+        if (hash && pages[hash]) navigateTo(hash);
+      });
+
+      // ==================== 渲染商品 ====================
+      function renderProducts() {
+        document.getElementById("product-container").innerHTML = products
+          .map(
+            (p) => `
+        <div class="product-card">
+          <img src="${p.image}" alt="${p.name}">
+          <div class="product-info">
+            <h3>${p.name}</h3>
+            <div class="price">¥${p.price}</div>
+            <p>${p.description}</p>
+          </div>
+        </div>
+      `,
+          )
+          .join("");
+      }
+
+      // ==================== 渲染服务 ====================
+      function renderServices() {
+        document.getElementById("service-container").innerHTML = services
+          .map(
+            (s) => `
+        <li class="service-item">
+          <div class="service-info">
+            <h4>${s.name}</h4>
+            <p>⏱️ 约${s.duration}分钟 – ${s.description}</p>
+          </div>
+          <div class="service-price">¥${s.price}</div>
+        </li>
+      `,
+          )
+          .join("");
+      }
+
+      // ==================== 预约页 ====================
+      function getDateRange() {
+        const start = new Date();
+        const end = new Date();
+        end.setDate(end.getDate() + 4);
+        const dates = [];
+        for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+          dates.push(new Date(d));
+        }
+        return dates;
+      }
+
+      function formatDate(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, "0");
+        const d = String(date.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      function isSlotAvailable(dateStr, time) {
+        if (appointments.some((a) => a.date === dateStr && a.time === time))
+          return false;
+        const now = new Date();
+        const todayStr = formatDate(now);
+        if (dateStr === todayStr) {
+          const [h, m] = time.split(":").map(Number);
+          if (
+            h < now.getHours() ||
+            (h === now.getHours() && m <= now.getMinutes())
+          )
+            return false;
+        }
+        return true;
+      }
+
+      let selectedSlot = null;
+
+      function renderSlotSelection() {
+        const datesContainer = document.getElementById("dates-container");
+        const dates = getDateRange();
+        let html = "";
+        dates.forEach((date) => {
+          const dateStr = formatDate(date);
+          html += `<div class="date-block"><h4>📅 ${dateStr} (${date.toLocaleDateString("zh-CN", { weekday: "short" })})</h4><div class="slot-container">`;
+          TIME_SLOTS.forEach((time) => {
+            const available = isSlotAvailable(dateStr, time);
+            const btnClass = available ? "available" : "booked";
+            html += `<button class="slot-btn ${btnClass}" data-date="${dateStr}" data-time="${time}" ${!available ? "disabled" : ""}>${time} ${available ? "✓" : "✗"}</button>`;
+          });
+          html += "</div></div>";
+        });
+        datesContainer.innerHTML = html;
+        document.querySelectorAll(".slot-btn.available").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            selectedSlot = { date: btn.dataset.date, time: btn.dataset.time };
+            showBookingForm();
+          });
+        });
+      }
+
+      function showBookingForm() {
+        document.getElementById("slot-selection").style.display = "none";
+        const formContainer = document.getElementById("booking-form-container");
+        formContainer.style.display = "block";
+        formContainer.innerHTML = `
+        <div class="booking-form">
+          <h3>📝 确认预约</h3>
+          <p style="margin-bottom:20px;font-weight:600;">${selectedSlot.date} ${selectedSlot.time}</p>
+          <div class="form-group">
+            <label>姓名</label>
+            <input type="text" id="customer-name" placeholder="请输入您的姓名" required>
+          </div>
+          <div class="form-group">
+            <label>手机号</label>
+            <input type="tel" id="customer-phone" placeholder="请输入手机号码" required>
+          </div>
+          <div class="form-group">
+            <label>选择服务项目</label>
+            <select id="customer-service">
+              ${services.map((s) => `<option value="${s.id}">${s.name} - ¥${s.price}</option>`).join("")}
+            </select>
+          </div>
+          <div style="display:flex;align-items:center;">
+            <button class="btn" id="submit-booking">确认预约</button>
+            <button class="btn btn-outline" id="cancel-booking">返回选择</button>
+          </div>
+          <div class="message" id="booking-message"></div>
+        </div>
+      `;
+        document
+          .getElementById("cancel-booking")
+          .addEventListener("click", () => {
+            selectedSlot = null;
+            document.getElementById("slot-selection").style.display = "block";
+            formContainer.style.display = "none";
+          });
+        document
+          .getElementById("submit-booking")
+          .addEventListener("click", () => {
+            const name = document.getElementById("customer-name").value.trim();
+            const phone = document
+              .getElementById("customer-phone")
+              .value.trim();
+            const serviceId = parseInt(
+              document.getElementById("customer-service").value,
+            );
+            const service = services.find((s) => s.id === serviceId);
+            const msgDiv = document.getElementById("booking-message");
+            if (!name || !phone) {
+              msgDiv.className = "message error";
+              msgDiv.textContent = "❌ 请填写姓名和手机号";
+              return;
+            }
+            appointments.push({
+              id: nextAppointmentId++,
+              date: selectedSlot.date,
+              time: selectedSlot.time,
+              customer_name: name,
+              phone: phone,
+              service_id: serviceId,
+              amount: service.price,
+            });
+            msgDiv.className = "message success";
+            msgDiv.textContent = "🎉 预约成功！即将返回时间表...";
+            setTimeout(() => {
+              selectedSlot = null;
+              document.getElementById("slot-selection").style.display = "block";
+              formContainer.style.display = "none";
+              renderSlotSelection();
+            }, 2000);
+          });
+      }
+
+      function renderAppointmentPage() {
+        if (selectedSlot) {
+          showBookingForm();
+        } else {
+          document.getElementById("slot-selection").style.display = "block";
+          document.getElementById("booking-form-container").style.display =
+            "none";
+          renderSlotSelection();
+        }
+      }
+
+      // ==================== 耗材购买页 ====================
+      function renderSupplyList() {
+        const container = document.getElementById("supply-list-container");
+        if (supplies.length === 0) {
+          container.innerHTML =
+            '<p style="color:#999;text-align:center;padding:40px;">暂无耗材，请添加</p>';
+          return;
+        }
+        container.innerHTML = supplies
+          .map(
+            (s) => `
+        <div class="supply-card">
+          <div class="supply-info">
+            <h4>${s.name} <span style="font-size:0.8rem;color:#999;background:#fce4ec;padding:2px 8px;border-radius:10px;">${s.category}</span></h4>
+            <p>购入日期：${s.purchaseDate} | 单价：¥${s.unitPrice.toFixed(2)}</p>
+          </div>
+          <div class="supply-actions">
+            <span class="supply-stock ${s.quantity <= 3 ? "low-stock" : "in-stock"}">库存：${s.quantity}</span>
+            <button class="btn btn-small" onclick="updateSupplyQty(${s.id}, 1)">+1</button>
+            <button class="btn btn-small btn-outline" onclick="updateSupplyQty(${s.id}, -1)">-1</button>
+            <button class="btn btn-small btn-danger" onclick="deleteSupply(${s.id})">删除</button>
+          </div>
+        </div>
+      `,
+          )
+          .join("");
+      }
+
+      window.updateSupplyQty = function (id, delta) {
+        const s = supplies.find((s) => s.id === id);
+        if (!s) return;
+        s.quantity += delta;
+        if (s.quantity < 0) s.quantity = 0;
+        renderSupplyList();
+      };
+
+      window.deleteSupply = function (id) {
+        supplies = supplies.filter((s) => s.id !== id);
+        renderSupplyList();
+      };
+
+      document
+        .getElementById("add-supply-btn")
+        .addEventListener("click", () => {
+          const name = document.getElementById("new-supply-name").value.trim();
+          const category = document.getElementById("new-supply-category").value;
+          const qty =
+            parseInt(document.getElementById("new-supply-qty").value) || 0;
+          const price =
+            parseFloat(document.getElementById("new-supply-price").value) || 0;
+          if (!name || qty <= 0) {
+            alert("请填写名称和数量");
+            return;
+          }
+          supplies.push({
+            id: nextSupplyId++,
+            name,
+            category,
+            quantity: qty,
+            unitPrice: price,
+            purchaseDate: new Date().toISOString().slice(0, 10),
+          });
+          document.getElementById("new-supply-name").value = "";
+          document.getElementById("new-supply-qty").value = "1";
+          document.getElementById("new-supply-price").value = "0";
+          renderSupplyList();
+        });
+
+      // ==================== 财务报表页 ====================
+      function renderFinancePage() {
+        const monthFilter = document.getElementById("finance-month-filter");
+
+        // 生成月份筛选选项
+        const allMonths = new Set();
+        appointments.forEach((a) => allMonths.add(a.date.slice(0, 7)));
+        supplies.forEach((s) => allMonths.add(s.purchaseDate.slice(0, 7)));
+        const sortedMonths = [...allMonths].sort();
+        monthFilter.innerHTML =
+          '<option value="all">全部</option>' +
+          sortedMonths
+            .map((m) => `<option value="${m}">${m}</option>`)
+            .join("");
+
+        // 恢复之前的筛选（如果有）
+        const savedFilter = monthFilter.dataset.value || "all";
+        monthFilter.value = savedFilter;
+
+        monthFilter.onchange = () => {
+          monthFilter.dataset.value = monthFilter.value;
+          renderFinancePage();
+        };
+
+        const filterMonth = monthFilter.value;
+
+        // 筛选预约
+        const filteredAppts =
+          filterMonth === "all"
+            ? appointments
+            : appointments.filter((a) => a.date.startsWith(filterMonth));
+
+        // 筛选耗材
+        const filteredSupplies =
+          filterMonth === "all"
+            ? supplies
+            : supplies.filter((s) => s.purchaseDate.startsWith(filterMonth));
+
+        // 计算汇总
+        const totalIncome = filteredAppts.reduce((sum, a) => sum + a.amount, 0);
+        const totalExpense = filteredSupplies.reduce(
+          (sum, s) => sum + s.quantity * s.unitPrice,
+          0,
+        );
+        const totalProfit = totalIncome - totalExpense;
+
+        // 渲染汇总卡片
+        document.getElementById("finance-summary").innerHTML = `
+        <div class="finance-card income">
+          <div class="number">¥${totalIncome.toLocaleString()}</div>
+          <div class="label">💰 预约总收入</div>
+          <div style="font-size:0.85rem;color:#666;">${filteredAppts.length} 笔订单</div>
+        </div>
+        <div class="finance-card expense">
+          <div class="number">¥${totalExpense.toLocaleString()}</div>
+          <div class="label">📦 耗材总支出</div>
+          <div style="font-size:0.85rem;color:#666;">${filteredSupplies.length} 项采购</div>
+        </div>
+        <div class="finance-card profit">
+          <div class="number">¥${totalProfit.toLocaleString()}</div>
+          <div class="label">📊 预估利润</div>
+          <div style="font-size:0.85rem;color:#666;">利润率 ${totalIncome > 0 ? ((totalProfit / totalIncome) * 100).toFixed(1) : 0}%</div>
+        </div>
+        <div class="finance-card">
+          <div class="number">${filteredAppts.length}</div>
+          <div class="label">📋 预约总次数</div>
+        </div>
+      `;
+
+        // 渲染预约明细表
+        const apptTbody = document.querySelector(
+          "#appointment-finance-table tbody",
+        );
+        if (filteredAppts.length === 0) {
+          apptTbody.innerHTML =
+            '<tr><td colspan="6" style="text-align:center;color:#999;padding:20px;">暂无记录</td></tr>';
+        } else {
+          apptTbody.innerHTML = filteredAppts
+            .map((a) => {
+              const svc = services.find((s) => s.id === a.service_id);
+              return `<tr>
+            <td>${a.date}</td>
+            <td>${a.time}</td>
+            <td>${a.customer_name}</td>
+            <td>${a.phone}</td>
+            <td>${svc ? svc.name : "未知"}</td>
+            <td style="color:#2e7d32;font-weight:600;">¥${a.amount}</td>
+          </tr>`;
+            })
+            .join("");
+        }
+
+        // 渲染耗材支出明细表
+        const supTbody = document.querySelector("#supply-finance-table tbody");
+        if (filteredSupplies.length === 0) {
+          supTbody.innerHTML =
+            '<tr><td colspan="6" style="text-align:center;color:#999;padding:20px;">暂无记录</td></tr>';
+        } else {
+          supTbody.innerHTML = filteredSupplies
+            .map((s) => {
+              const subtotal = s.quantity * s.unitPrice;
+              return `<tr>
+            <td>${s.purchaseDate}</td>
+            <td>${s.name}</td>
+            <td>${s.category}</td>
+            <td>${s.quantity}</td>
+            <td>¥${s.unitPrice.toFixed(2)}</td>
+            <td style="color:#c62828;font-weight:600;">¥${subtotal.toFixed(2)}</td>
+          </tr>`;
+            })
+            .join("");
+        }
+      }
+
+      // ==================== 初始化所有页面 ====================
+      renderProducts();
+      renderServices();
+      renderSlotSelection();
+      renderSupplyList();
+      renderFinancePage();
+    </script>
+  </body>
+</html>

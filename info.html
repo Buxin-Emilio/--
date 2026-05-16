@@ -1,0 +1,940 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover"
+    />
+    <title>光影探界 · 智能影库</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      body {
+        font-family: system-ui, "Segoe UI", "Helvetica Neue", sans-serif;
+        background: #0b0e14;
+        color: #eef4ff;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      /* 顶部栏 */
+      .app-header {
+        background: rgba(18, 22, 32, 0.85);
+        backdrop-filter: blur(12px);
+        padding: 12px 20px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        flex-shrink: 0;
+      }
+      .app-header h1 {
+        font-size: 1.5rem;
+        font-weight: 600;
+        letter-spacing: -0.3px;
+        background: linear-gradient(135deg, #ffd166, #ff6b6b);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      .app-header p {
+        font-size: 0.7rem;
+        color: #8e9aaf;
+        margin-top: 2px;
+      }
+
+      /* 中部主体 */
+      .main-view {
+        flex: 1;
+        overflow-y: auto;
+        padding: 16px 16px 20px;
+        scroll-behavior: smooth;
+      }
+
+      /* ========= 探索模式布局 ========= */
+      .explore-container {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        height: 100%;
+      }
+
+      /* 移动端：左侧分类改为横向滚动条 */
+      .category-horizontal {
+        display: flex;
+        gap: 10px;
+        overflow-x: auto;
+        padding-bottom: 8px;
+        scrollbar-width: thin;
+        flex-shrink: 0;
+      }
+      .cat-btn {
+        background: rgba(255, 255, 255, 0.06);
+        border: 0.5px solid rgba(255, 255, 255, 0.15);
+        color: #cdd9ff;
+        padding: 8px 20px;
+        border-radius: 40px;
+        font-size: 0.9rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        white-space: nowrap;
+        backdrop-filter: blur(4px);
+        position: relative;
+        overflow: hidden;
+      }
+      .cat-btn.active {
+        background: #ff6b6b;
+        color: white;
+        border-color: #ff6b6b;
+        box-shadow: 0 4px 12px rgba(255, 107, 107, 0.3);
+      }
+      /* 点击涟漪效果 */
+      .cat-btn::after,
+      .filter-chip::after,
+      .nav-btn::after,
+      .upload-tag::after,
+      [data-sort]::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 0;
+        height: 0;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.4);
+        transform: translate(-50%, -50%);
+        transition:
+          width 0.3s,
+          height 0.3s;
+        pointer-events: none;
+      }
+      .cat-btn:active::after,
+      .filter-chip:active::after,
+      .nav-btn:active::after,
+      .upload-tag:active::after,
+      [data-sort]:active::after {
+        width: 140%;
+        height: 140%;
+      }
+
+      /* 右侧主区域 */
+      .right-panel {
+        flex: 1;
+        border-radius: 32px;
+        background: #1e2538;
+        padding: 18px 14px 20px;
+        transition: background-color 0.2s ease;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      /* 横向滑轮筛选区 (轻量化) */
+      .filter-scroll-area {
+        flex-shrink: 0;
+        margin-bottom: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .filter-row {
+        background: rgba(0, 0, 0, 0.2);
+        border-radius: 60px;
+        padding: 6px 12px;
+        overflow-x: auto;
+        white-space: nowrap;
+        scrollbar-width: thin;
+        display: flex;
+        gap: 8px;
+        scroll-snap-type: x mandatory;
+      }
+      .filter-row::-webkit-scrollbar {
+        height: 3px;
+      }
+      .filter-chip {
+        display: inline-block;
+        background: rgba(255, 255, 255, 0.08);
+        border: 0.5px solid rgba(255, 255, 255, 0.2);
+        padding: 4px 13px;
+        border-radius: 40px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.15s;
+        scroll-snap-align: start;
+        backdrop-filter: blur(4px);
+        position: relative;
+        overflow: hidden;
+      }
+      .filter-chip.active {
+        background: transparent;
+        border-color: #4c9aff;
+        color: #4c9aff;
+        box-shadow: 0 0 0 1px #4c9aff inset;
+      }
+
+      /* 排序栏位置调整到筛选行下方 */
+      .sort-bar {
+        margin-top: 4px;
+        margin-bottom: 12px;
+        display: flex;
+        justify-content: flex-end;
+        gap: 12px;
+        border-top: 0.5px solid rgba(255, 255, 255, 0.1);
+        padding-top: 10px;
+      }
+      .sort-chip {
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 30px;
+        padding: 4px 12px;
+        font-size: 0.7rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.1s;
+        position: relative;
+        overflow: hidden;
+      }
+      .sort-chip.active {
+        background: #4c9aff33;
+        border: 0.5px solid #4c9aff;
+        color: #a0cbff;
+      }
+
+      /* 内容网格 */
+      .content-grid {
+        flex: 1;
+        overflow-y: auto;
+        padding-right: 2px;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 16px;
+        align-content: flex-start;
+      }
+      /* 移动端一行一条，且隐藏图片部分区域更紧凑 */
+      @media (max-width: 640px) {
+        .content-grid {
+          grid-template-columns: 1fr;
+          gap: 12px;
+        }
+        .media-card {
+          display: flex;
+          gap: 12px;
+          background: rgba(0, 0, 0, 0.3);
+          border-radius: 20px;
+          padding: 10px;
+          align-items: center;
+        }
+        .card-img {
+          width: 80px;
+          height: 80px;
+          aspect-ratio: 1/1;
+          object-fit: cover;
+          border-radius: 16px;
+          flex-shrink: 0;
+        }
+        .card-info {
+          flex: 1;
+          padding: 0;
+        }
+        .card-title {
+          font-size: 1rem;
+          margin-bottom: 4px;
+          white-space: normal;
+          word-break: break-word;
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+        }
+        .card-desc {
+          font-size: 0.7rem;
+          -webkit-line-clamp: 1;
+        }
+      }
+      @media (min-width: 641px) {
+        .card-img {
+          width: 100%;
+          aspect-ratio: 16 / 9;
+          object-fit: cover;
+          background: #2a3348;
+          display: block;
+        }
+        .card-title {
+          font-weight: 600;
+          font-size: 0.9rem;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+      }
+      .media-card {
+        cursor: pointer;
+        transition:
+          transform 0.15s,
+          box-shadow 0.2s;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 20px;
+        overflow: hidden;
+        background: rgba(0, 0, 0, 0.25);
+        backdrop-filter: blur(4px);
+      }
+      .media-card:active {
+        transform: scale(0.98);
+      }
+      .card-info {
+        padding: 10px;
+      }
+      .card-desc {
+        font-size: 0.7rem;
+        color: #acbad0;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      /* 模态框 */
+      .modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.85);
+        backdrop-filter: blur(12px);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+        cursor: pointer;
+      }
+      .modal-content {
+        max-width: 90vw;
+        max-height: 85vh;
+        background: #1f2a3e;
+        border-radius: 48px;
+        overflow: auto;
+        padding: 20px;
+        cursor: default;
+        width: 460px;
+        box-shadow: 0 25px 40px black;
+      }
+      .modal-img {
+        width: 100%;
+        border-radius: 28px;
+        margin-bottom: 16px;
+      }
+
+      /* 上传界面 */
+      .upload-container {
+        max-width: 700px;
+        margin: 0 auto;
+        background: rgba(0, 0, 0, 0.3);
+        border-radius: 48px;
+        padding: 24px;
+      }
+      .form-group {
+        margin-bottom: 20px;
+      }
+      label {
+        display: block;
+        margin-bottom: 6px;
+        font-weight: 500;
+        font-size: 0.8rem;
+      }
+      input,
+      textarea {
+        width: 100%;
+        padding: 10px 16px;
+        background: #2a3248;
+        border: none;
+        border-radius: 28px;
+        color: white;
+        font-size: 0.85rem;
+      }
+      .upload-tag-row {
+        display: flex;
+        gap: 10px;
+        overflow-x: auto;
+        padding: 6px 0;
+      }
+      .upload-tag {
+        background: #2e3a52;
+        padding: 5px 14px;
+        border-radius: 40px;
+        cursor: pointer;
+        white-space: nowrap;
+        font-size: 0.75rem;
+        position: relative;
+        overflow: hidden;
+      }
+      .upload-tag.selected {
+        background: #4c9aff;
+        color: white;
+      }
+      .btn-upload {
+        background: #ff6b6b;
+        border: none;
+        padding: 12px;
+        border-radius: 60px;
+        font-weight: bold;
+        font-size: 0.9rem;
+        color: white;
+        width: 100%;
+        cursor: pointer;
+        margin-top: 12px;
+      }
+
+      /* 底部导航 */
+      .bottom-nav {
+        flex-shrink: 0;
+        background: rgba(10, 14, 23, 0.9);
+        backdrop-filter: blur(20px);
+        display: flex;
+        padding: 8px 20px;
+        gap: 16px;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+      }
+      .nav-btn {
+        flex: 1;
+        text-align: center;
+        padding: 10px 0;
+        border-radius: 60px;
+        font-weight: 600;
+        background: rgba(255, 255, 255, 0.05);
+        cursor: pointer;
+        transition: all 0.2s;
+        position: relative;
+        overflow: hidden;
+      }
+      .nav-btn.active {
+        background: #ff6b6b;
+        color: white;
+      }
+      .no-data {
+        text-align: center;
+        padding: 40px;
+        color: #9aa9c1;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-header">
+      <h1>天下陋室</h1>
+      <p>按需筛选</p>
+    </div>
+
+    <div class="main-view" id="mainView"></div>
+
+    <div class="bottom-nav">
+      <div class="nav-btn" data-mode="explore">✨ 探索</div>
+      <div class="nav-btn" data-mode="upload">📤 上传</div>
+    </div>
+
+    <script>
+      // ---------- 全局数据 ----------
+      let allContents = [];
+      let nextId = 100;
+      const CATEGORIES = ["活动", "购物", "工作", "寻求帮助"];
+      const TAG_LEVELS = {
+        level1: ["全部", "运动", "娱乐", "学习", "社交", "亲子", "美食"],
+        level2: ["全部", "线上", "线下", "室内", "室外", "远程", "本地"],
+        level3: ["全部", "本周", "本月", "免费", "付费", "紧急", "长期有效"],
+      };
+
+      // 当前交互状态
+      let currentCategory = "电影";
+      let currentTag1 = "全部";
+      let currentTag2 = "全部";
+      let currentTag3 = "全部";
+      let currentSortBy = "hot"; // hot, score, time
+      let displayLimit = 20;
+      let isLoadingMore = false;
+      let currentMode = "explore";
+
+      // 上传表单暂存
+      let uploadForm = {
+        category: "电影",
+        tag1: "全部",
+        tag2: "全部",
+        tag3: "全部",
+        title: "",
+        desc: "",
+        imgBase64: "",
+      };
+
+      // ---------- 辅助函数 ----------
+      function getRandomImage(id) {
+        return `https://picsum.photos/id/${(id % 80) + 20}/300/180`;
+      }
+
+      // 初始化mock，确保score, hot, createTime都存在
+      function initMockData() {
+        const mock = [];
+        for (let i = 1; i <= 32; i++) {
+          const cat = CATEGORIES[i % CATEGORIES.length];
+          const l1 = TAG_LEVELS.level1[i % TAG_LEVELS.level1.length];
+          const l2 = TAG_LEVELS.level2[i % TAG_LEVELS.level2.length];
+          const l3 = TAG_LEVELS.level3[i % TAG_LEVELS.level3.length];
+          mock.push({
+            id: i,
+            category: cat,
+            tag1: l1 === "全部" ? TAG_LEVELS.level1[1] : l1,
+            tag2: l2 === "全部" ? TAG_LEVELS.level2[1] : l2,
+            tag3: l3 === "全部" ? TAG_LEVELS.level3[1] : l3,
+            title: `「${cat}」· ${l1}之作 ${i}`,
+            description: `这是来自${l2}地区的${l1}风格作品，年份${l3}，广受好评。`,
+            imageUrl: getRandomImage(i),
+            hot: Math.floor(Math.random() * 5000) + 200,
+            score: (Math.random() * 3 + 5.5).toFixed(1),
+            createTime: Date.now() - i * 86400000 * 2,
+          });
+        }
+        return mock;
+      }
+
+      function initData() {
+        allContents = initMockData();
+        nextId = allContents.length + 1;
+      }
+      initData();
+
+      // 根据当前筛选获取全部匹配项 (已排序)
+      function getFilteredContents() {
+        let filtered = allContents.filter((item) => {
+          if (item.category !== currentCategory) return false;
+          if (currentTag1 !== "全部" && item.tag1 !== currentTag1) return false;
+          if (currentTag2 !== "全部" && item.tag2 !== currentTag2) return false;
+          if (currentTag3 !== "全部" && item.tag3 !== currentTag3) return false;
+          return true;
+        });
+        if (currentSortBy === "hot") filtered.sort((a, b) => b.hot - a.hot);
+        else if (currentSortBy === "score")
+          filtered.sort((a, b) => parseFloat(b.score) - parseFloat(a.score));
+        else if (currentSortBy === "time")
+          filtered.sort((a, b) => b.createTime - a.createTime);
+        return filtered;
+      }
+
+      // 渲染网格（使用displayLimit）
+      function renderContentGrid(filteredArr, limit) {
+        const gridContainer = document.getElementById("dynamicGrid");
+        if (!gridContainer) return;
+        const displayItems = filteredArr.slice(0, limit);
+        if (displayItems.length === 0) {
+          gridContainer.innerHTML = `<div class="no-data">✨ 暂无内容，试试上传或切换筛选～</div>`;
+          return;
+        }
+        gridContainer.innerHTML = displayItems
+          .map(
+            (item) => `
+            <div class="media-card" data-id="${item.id}">
+                <img class="card-img" src="${item.imageUrl}" alt="${item.title}" loading="lazy" onerror="this.src='https://picsum.photos/300/180?grayscale'">
+                <div class="card-info">
+                    <div class="card-title">${escapeHtml(item.title)}</div>
+                    <div class="card-desc">⭐ ${item.score}  🔥 ${item.hot}  · ${item.tag1} / ${item.tag2}</div>
+                </div>
+            </div>
+        `,
+          )
+          .join("");
+        // 绑定卡片点击放大事件
+        document.querySelectorAll(".media-card").forEach((card) => {
+          card.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const id = parseInt(card.dataset.id);
+            const item = allContents.find((i) => i.id === id);
+            if (item) showModal(item);
+          });
+        });
+      }
+
+      function showModal(item) {
+        let modalDiv = document.querySelector(".modal");
+        if (modalDiv) modalDiv.remove();
+        modalDiv = document.createElement("div");
+        modalDiv.className = "modal";
+        modalDiv.innerHTML = `
+            <div class="modal-content">
+                <img class="modal-img" src="${item.imageUrl}" alt="${item.title}">
+                <div class="modal-title" style="font-size:1.4rem; font-weight:700;">${escapeHtml(item.title)}</div>
+                <p style="margin-top:12px;">${escapeHtml(item.description)}</p>
+                <div style="margin-top:16px; display:flex; gap:8px; flex-wrap:wrap;">
+                    <span class="filter-chip" style="background:#ff6b6b; border:none;">${item.category}</span>
+                    <span class="filter-chip">${item.tag1}</span>
+                    <span class="filter-chip">${item.tag2}</span>
+                    <span class="filter-chip">${item.tag3}</span>
+                </div>
+                <div style="margin-top:18px; display:flex; justify-content:space-between;">
+                    <span>⭐ 评分 ${item.score}</span>
+                    <span>🔥 热度 ${item.hot}</span>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modalDiv);
+        modalDiv.addEventListener("click", (e) => {
+          if (e.target === modalDiv) modalDiv.remove();
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>]/g, function (m) {
+          if (m === "&") return "&amp;";
+          if (m === "<") return "&lt;";
+          if (m === ">") return "&gt;";
+          return m;
+        });
+      }
+
+      // 刷新探索UI (单一渲染入口)
+      function refreshExploreUI() {
+        const rightPanel = document.getElementById("rightPanel");
+        if (!rightPanel) return;
+        // 动态背景
+        const bgMap = {
+          活动: "#1e3a2f",
+          购物: "#2a2f5a",
+          工作: "#3c2a2f",
+          寻求帮助: "#3a2a4e",
+        };
+        rightPanel.style.backgroundColor = bgMap[currentCategory] || "#1e2538";
+
+        // 高亮左侧分类按钮 (移动端横向按钮)
+        document.querySelectorAll(".cat-btn").forEach((btn) => {
+          if (btn.dataset.cat === currentCategory) btn.classList.add("active");
+          else btn.classList.remove("active");
+        });
+
+        // 渲染三个筛选滑轮
+        const row1 = document.getElementById("filterRow1");
+        const row2 = document.getElementById("filterRow2");
+        const row3 = document.getElementById("filterRow3");
+        if (row1) {
+          row1.innerHTML = TAG_LEVELS.level1
+            .map(
+              (tag) =>
+                `<span class="filter-chip ${currentTag1 === tag ? "active" : ""}" data-level="1" data-val="${tag}">${tag}</span>`,
+            )
+            .join("");
+          row2.innerHTML = TAG_LEVELS.level2
+            .map(
+              (tag) =>
+                `<span class="filter-chip ${currentTag2 === tag ? "active" : ""}" data-level="2" data-val="${tag}">${tag}</span>`,
+            )
+            .join("");
+          row3.innerHTML = TAG_LEVELS.level3
+            .map(
+              (tag) =>
+                `<span class="filter-chip ${currentTag3 === tag ? "active" : ""}" data-level="3" data-val="${tag}">${tag}</span>`,
+            )
+            .join("");
+
+          // 绑定筛选事件
+          document.querySelectorAll('[data-level="1"]').forEach((el) => {
+            el.addEventListener("click", () => {
+              currentTag1 = el.dataset.val;
+              resetAndRenderExplore();
+            });
+          });
+          document.querySelectorAll('[data-level="2"]').forEach((el) => {
+            el.addEventListener("click", () => {
+              currentTag2 = el.dataset.val;
+              resetAndRenderExplore();
+            });
+          });
+          document.querySelectorAll('[data-level="3"]').forEach((el) => {
+            el.addEventListener("click", () => {
+              currentTag3 = el.dataset.val;
+              resetAndRenderExplore();
+            });
+          });
+        }
+
+        // 排序栏
+        const sortContainer = document.getElementById("sortContainer");
+        if (sortContainer) {
+          sortContainer.innerHTML = `
+                <div class="sort-bar">
+                    <span class="sort-chip ${currentSortBy === "hot" ? "active" : ""}" data-sort="hot">🔥 热度</span>
+                    <span class="sort-chip ${currentSortBy === "score" ? "active" : ""}" data-sort="score">⭐ 评分</span>
+                    <span class="sort-chip ${currentSortBy === "time" ? "active" : ""}" data-sort="time">🕒 最新</span>
+                </div>
+            `;
+          sortContainer.querySelectorAll("[data-sort]").forEach((el) => {
+            el.addEventListener("click", (e) => {
+              currentSortBy = el.dataset.sort;
+              resetAndRenderExplore();
+            });
+          });
+        }
+
+        // 更新内容与无限滚动
+        const filteredFull = getFilteredContents();
+        displayLimit = 20;
+        renderContentGrid(filteredFull, displayLimit);
+        attachInfiniteScroll(filteredFull);
+      }
+
+      function resetAndRenderExplore() {
+        const filtered = getFilteredContents();
+        displayLimit = 20;
+        renderContentGrid(filtered, displayLimit);
+        attachInfiniteScroll(filtered);
+      }
+
+      let currentScrollHandler = null;
+      function attachInfiniteScroll(filteredData) {
+        const gridContainer = document.getElementById("dynamicGrid");
+        if (!gridContainer) return;
+        const handler = () => {
+          if (!gridContainer) return;
+          const scrollTop = gridContainer.scrollTop;
+          const scrollHeight = gridContainer.scrollHeight;
+          const clientHeight = gridContainer.clientHeight;
+          if (scrollTop + clientHeight >= scrollHeight - 80 && !isLoadingMore) {
+            isLoadingMore = true;
+            const total = filteredData.length;
+            if (displayLimit < total) {
+              displayLimit = Math.min(displayLimit + 12, total);
+              renderContentGrid(filteredData, displayLimit);
+            }
+            setTimeout(() => {
+              isLoadingMore = false;
+            }, 200);
+          }
+        };
+        if (currentScrollHandler)
+          gridContainer.removeEventListener("scroll", currentScrollHandler);
+        gridContainer.addEventListener("scroll", handler);
+        currentScrollHandler = handler;
+      }
+
+      // 渲染探索模式完整DOM
+      function renderExploreMode() {
+        return `
+            <div class="explore-container">
+                <div class="category-horizontal" id="categoryBar">
+                    ${CATEGORIES.map((cat) => `<button class="cat-btn ${currentCategory === cat ? "active" : ""}" data-cat="${cat}">${cat}</button>`).join("")}
+                </div>
+                <div class="right-panel" id="rightPanel">
+                    <div class="filter-scroll-area">
+                        <div class="filter-row" id="filterRow1"></div>
+                        <div class="filter-row" id="filterRow2"></div>
+                        <div class="filter-row" id="filterRow3"></div>
+                        <div id="sortContainer"></div>
+                    </div>
+                    <div class="content-grid" id="dynamicGrid"></div>
+                </div>
+            </div>
+        `;
+      }
+
+      // 上传模式UI
+      function renderUploadMode() {
+        return `
+            <div class="upload-container">
+                <h3 style="margin-bottom:16px;">📤 上传影音作品</h3>
+                <div class="form-group">
+                    <label>🎭 大类型</label>
+                    <div class="upload-tag-row" id="uploadCatRow">
+                        ${CATEGORIES.map((c) => `<span class="upload-tag ${uploadForm.category === c ? "selected" : ""}" data-ucat="${c}">${c}</span>`).join("")}
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>🏷️ 风格标签</label>
+                    <div class="upload-tag-row" id="uploadTag1Row">
+                        ${TAG_LEVELS.level1.map((t) => `<span class="upload-tag ${uploadForm.tag1 === t ? "selected" : ""}" data-ut1="${t}">${t}</span>`).join("")}
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>🌍 地区</label>
+                    <div class="upload-tag-row" id="uploadTag2Row">
+                        ${TAG_LEVELS.level2.map((t) => `<span class="upload-tag ${uploadForm.tag2 === t ? "selected" : ""}" data-ut2="${t}">${t}</span>`).join("")}
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>📅 年份</label>
+                    <div class="upload-tag-row" id="uploadTag3Row">
+                        ${TAG_LEVELS.level3.map((t) => `<span class="upload-tag ${uploadForm.tag3 === t ? "selected" : ""}" data-ut3="${t}">${t}</span>`).join("")}
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>📝 标题</label>
+                    <input type="text" id="uploadTitle" placeholder="例如：星空奇遇" value="${escapeHtml(uploadForm.title)}">
+                </div>
+                <div class="form-group">
+                    <label>✏️ 描述</label>
+                    <textarea rows="2" id="uploadDesc" placeholder="简单介绍...">${escapeHtml(uploadForm.desc)}</textarea>
+                </div>
+                <div class="form-group">
+                    <label>🖼️ 封面（图片URL或本地上传）</label>
+                    <input type="file" id="uploadImageFile" accept="image/*">
+                    <input type="text" id="uploadImageUrl" placeholder="或者输入图片链接" style="margin-top:8px;" value="${uploadForm.imgBase64.startsWith("http") ? uploadForm.imgBase64 : ""}">
+                    <div id="imgPreview" style="margin-top:8px;"></div>
+                </div>
+                <button class="btn-upload" id="confirmUploadBtn">✨ 上传并加入探索库</button>
+            </div>
+        `;
+      }
+
+      // 绑定上传事件并清空状态
+      function bindUploadEvents() {
+        // 分类选择
+        document.querySelectorAll("[data-ucat]").forEach((el) => {
+          el.addEventListener("click", () => {
+            uploadForm.category = el.dataset.ucat;
+            renderCurrentMode();
+          });
+        });
+        document.querySelectorAll("[data-ut1]").forEach((el) => {
+          el.addEventListener("click", () => {
+            uploadForm.tag1 = el.dataset.ut1;
+            renderCurrentMode();
+          });
+        });
+        document.querySelectorAll("[data-ut2]").forEach((el) => {
+          el.addEventListener("click", () => {
+            uploadForm.tag2 = el.dataset.ut2;
+            renderCurrentMode();
+          });
+        });
+        document.querySelectorAll("[data-ut3]").forEach((el) => {
+          el.addEventListener("click", () => {
+            uploadForm.tag3 = el.dataset.ut3;
+            renderCurrentMode();
+          });
+        });
+        const titleInp = document.getElementById("uploadTitle");
+        const descInp = document.getElementById("uploadDesc");
+        const urlInp = document.getElementById("uploadImageUrl");
+        const fileInp = document.getElementById("uploadImageFile");
+        if (titleInp)
+          titleInp.addEventListener(
+            "input",
+            (e) => (uploadForm.title = e.target.value),
+          );
+        if (descInp)
+          descInp.addEventListener(
+            "input",
+            (e) => (uploadForm.desc = e.target.value),
+          );
+        if (urlInp)
+          urlInp.addEventListener("input", (e) => {
+            uploadForm.imgBase64 = e.target.value;
+          });
+        if (fileInp) {
+          fileInp.addEventListener("change", (e) => {
+            const file = e.target.files[0];
+            if (file) {
+              const reader = new FileReader();
+              reader.onload = function (ev) {
+                uploadForm.imgBase64 = ev.target.result;
+                if (urlInp) urlInp.value = "(本地图片已加载)";
+                renderCurrentMode();
+              };
+              reader.readAsDataURL(file);
+            }
+          });
+        }
+        const uploadBtn = document.getElementById("confirmUploadBtn");
+        if (uploadBtn) {
+          uploadBtn.addEventListener("click", () => {
+            if (!uploadForm.title.trim()) {
+              alert("请填写作品标题");
+              return;
+            }
+            let finalImg = uploadForm.imgBase64;
+            if (!finalImg || finalImg === "")
+              finalImg = `https://picsum.photos/id/${Math.floor(Math.random() * 100)}/300/180`;
+            const newItem = {
+              id: nextId++,
+              category: uploadForm.category,
+              tag1:
+                uploadForm.tag1 === "全部"
+                  ? TAG_LEVELS.level1[1]
+                  : uploadForm.tag1,
+              tag2:
+                uploadForm.tag2 === "全部"
+                  ? TAG_LEVELS.level2[1]
+                  : uploadForm.tag2,
+              tag3:
+                uploadForm.tag3 === "全部"
+                  ? TAG_LEVELS.level3[1]
+                  : uploadForm.tag3,
+              title: uploadForm.title,
+              description: uploadForm.desc || "用户共创内容",
+              imageUrl: finalImg,
+              hot: 10,
+              score: (Math.random() * 2 + 6).toFixed(1),
+              createTime: Date.now(),
+            };
+            allContents.push(newItem);
+            alert("✅ 上传成功！切换到探索模式即可看见您的作品，并支持筛选。");
+            // 重置表单
+            uploadForm = {
+              category: "电影",
+              tag1: "全部",
+              tag2: "全部",
+              tag3: "全部",
+              title: "",
+              desc: "",
+              imgBase64: "",
+            };
+            currentMode = "explore";
+            renderCurrentMode();
+          });
+        }
+      }
+
+      // 主渲染控制器
+      function renderCurrentMode() {
+        const mainView = document.getElementById("mainView");
+        if (currentMode === "explore") {
+          mainView.innerHTML = renderExploreMode();
+          // 绑定左侧分类事件（单一刷新）
+          document.querySelectorAll(".cat-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              currentCategory = btn.dataset.cat;
+              // 重置筛选项为"全部"
+              currentTag1 = "全部";
+              currentTag2 = "全部";
+              currentTag3 = "全部";
+              refreshExploreUI(); // 唯一刷新路径
+            });
+          });
+          refreshExploreUI();
+        } else {
+          mainView.innerHTML = renderUploadMode();
+          bindUploadEvents();
+        }
+        // 底部激活样式
+        document.querySelectorAll(".nav-btn").forEach((btn) => {
+          if (btn.dataset.mode === currentMode) btn.classList.add("active");
+          else btn.classList.remove("active");
+        });
+      }
+
+      // 底部导航
+      function bindBottomNav() {
+        document.querySelectorAll(".nav-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const mode = btn.dataset.mode;
+            if (mode === "explore") currentMode = "explore";
+            else currentMode = "upload";
+            renderCurrentMode();
+          });
+        });
+      }
+
+      // 启动应用
+      renderCurrentMode();
+      bindBottomNav();
+    </script>
+  </body>
+</html>

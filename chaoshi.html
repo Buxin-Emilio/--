@@ -1,0 +1,989 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>模拟中超</title>
+    <style>
+      /* =========================================
+           1. 设计令牌 (Design Tokens)
+           ========================================= */
+      :root {
+        --primary: #7b9485;
+        --primary-hover: #6a8274;
+        --bg-main: #f5f5f7; /* 略微加深的灰白，用于凸显卡片 */
+        --bg-card: #ffffff;
+        --bg-sidebar: #f2f2f6; /* 移动端左侧导航栏背景色 */
+        --text-main: #1d1d1f;
+        --text-secondary: #86868b;
+        --border-light: #e5e5ea;
+        --price-color: #d15b5b;
+
+        --radius-sm: 8px;
+        --radius-md: 16px;
+        --nav-height: 56px; /* 移动端略微缩减高度 */
+        --bottom-nav-height: 64px;
+
+        --transition-smooth: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+      }
+
+      /* =========================================
+           2. 基础重置 (防止移动端越界与弹跳)
+           ========================================= */
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        -webkit-tap-highlight-color: transparent;
+      }
+      html,
+      body {
+        height: 100%;
+        overflow: hidden; /* 核心：锁定底层滚动，依靠内部区域滚动 */
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
+        background-color: var(--bg-card);
+        color: var(--text-main);
+      }
+      button {
+        font-family: inherit;
+        outline: none;
+        border: none;
+        cursor: pointer;
+        background: none;
+      }
+      ul {
+        list-style: none;
+      }
+
+      /* =========================================
+           3. 框架布局 (App Shell)
+           ========================================= */
+      .app-container {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+      }
+
+      /* 顶部 Header */
+      .header {
+        flex-shrink: 0;
+        height: var(--nav-height);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-bottom: 1px solid var(--border-light);
+        background: var(--bg-card);
+        z-index: 10;
+      }
+      .header h1 {
+        font-size: 1.1rem;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+      }
+
+      /* 主体内容区 */
+      .main-content {
+        flex: 1;
+        overflow: hidden; /* 内部再进行双列划分 */
+        position: relative;
+      }
+
+      /* 底部导航 */
+      .bottom-nav {
+        flex-shrink: 0;
+        height: var(--bottom-nav-height);
+        background: var(--bg-card);
+        border-top: 1px solid var(--border-light);
+        display: flex;
+        justify-content: center;
+        gap: 20%;
+        padding-bottom: env(safe-area-inset-bottom); /* 适配刘海屏底部 */
+      }
+      .nav-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-secondary);
+        font-size: 0.75rem;
+        font-weight: 500;
+        position: relative;
+      }
+      .nav-item.active {
+        color: var(--primary);
+      }
+      .nav-icon {
+        font-size: 1.4rem;
+        margin-bottom: 2px;
+      }
+      .cart-badge {
+        position: absolute;
+        top: 6px;
+        right: -8px;
+        background: var(--price-color);
+        color: white;
+        font-size: 0.6rem;
+        font-weight: bold;
+        padding: 1px 5px;
+        border-radius: 10px;
+        border: 1.5px solid white;
+        display: none;
+      }
+
+      /* =========================================
+           4. 选购页 - 双栏联动布局 (Shop Tab)
+           ========================================= */
+      #shop-view {
+        display: flex;
+        height: 100%;
+        width: 100%;
+        background: var(--bg-main);
+      }
+
+      /* 左侧：主分类 (竖向) */
+      .sidebar {
+        width: 85px; /* 移动端标准左栏宽度 */
+        flex-shrink: 0;
+        background: var(--bg-sidebar);
+        overflow-y: auto; /* 独立滚动 */
+        -webkit-overflow-scrolling: touch;
+      }
+      .category-item {
+        padding: 16px 8px;
+        text-align: center;
+        color: var(--text-secondary);
+        font-size: 0.85rem;
+        transition: var(--transition-smooth);
+        border-left: 3px solid transparent;
+      }
+      .category-item.active {
+        color: var(--text-main);
+        background: var(--bg-card);
+        font-weight: 600;
+        border-left-color: var(--primary);
+      }
+
+      /* 右侧：子分类 + 商品列表 */
+      .shop-content {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        background: var(--bg-card);
+        overflow: hidden;
+      }
+
+      /* 右侧顶部：二级分类 (横向滑动) */
+      .sub-category-nav {
+        flex-shrink: 0;
+        display: flex;
+        overflow-x: auto;
+        padding: 10px 12px;
+        gap: 12px;
+        border-bottom: 1px solid var(--bg-main);
+        -webkit-overflow-scrolling: touch;
+      }
+      .sub-category-nav::-webkit-scrollbar {
+        display: none;
+      }
+      .sub-cat-item {
+        white-space: nowrap;
+        padding: 4px 12px;
+        border-radius: 100px;
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+        background: var(--bg-main);
+        transition: var(--transition-smooth);
+      }
+      .sub-cat-item.active {
+        background: rgba(123, 148, 133, 0.1);
+        color: var(--primary);
+        font-weight: 600;
+      }
+
+      /* 右侧底部：商品列表 */
+      .product-list {
+        flex: 1;
+        overflow-y: auto; /* 独立滚动 */
+        padding: 12px;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      /* 移动端沉浸式卡片：左图右文 */
+      .product-card {
+        display: flex;
+        gap: 12px;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--border-light);
+      }
+      .product-card:last-child {
+        border-bottom: none;
+      }
+
+      .product-img-wrap {
+        width: 90px;
+        height: 90px;
+        flex-shrink: 0;
+        border-radius: var(--radius-sm);
+        background: var(--bg-main);
+        overflow: hidden;
+      }
+      .product-img-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .product-info {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .product-name {
+        font-size: 0.95rem;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .product-spec {
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+        margin-top: 2px;
+      }
+
+      .product-bottom-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        margin-top: 8px;
+      }
+      .price-box {
+        display: flex;
+        flex-direction: column;
+      }
+      .price-current {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: var(--text-main);
+      }
+      .price-original {
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+        text-decoration: line-through;
+        line-height: 1;
+      }
+
+      /* 加购控件 */
+      .action-area {
+        display: flex;
+        align-items: center;
+      }
+      .btn-add-circle {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: var(--primary);
+        color: white;
+        font-size: 1.2rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: transform 0.2s;
+      }
+      .btn-add-circle:active {
+        transform: scale(0.9);
+      }
+
+      /* 数量调节器 (在列表中添加过商品后显示) */
+      .qty-ctrl-small {
+        display: none;
+        align-items: center;
+        background: #fff;
+      }
+      .qty-btn-s {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: 1px solid var(--border-light);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        color: var(--text-main);
+      }
+      .qty-val-s {
+        width: 30px;
+        text-align: center;
+        font-size: 0.9rem;
+        font-weight: 600;
+      }
+
+      /* =========================================
+           5. 购物车页 (Cart Tab)
+           ========================================= */
+      #cart-view {
+        display: none;
+        flex-direction: column;
+        height: 100%;
+        width: 100%;
+        background: var(--bg-main);
+      }
+      .cart-scroll-area {
+        flex: 1;
+        overflow-y: auto;
+        padding: 16px;
+        -webkit-overflow-scrolling: touch;
+      }
+      .cart-list {
+        background: var(--bg-card);
+        border-radius: var(--radius-md);
+        padding: 12px;
+      }
+
+      .cart-item {
+        display: flex;
+        gap: 12px;
+        padding: 16px 0;
+        border-bottom: 1px solid var(--border-light);
+      }
+      .cart-item:last-child {
+        border-bottom: none;
+      }
+      .cart-item-img {
+        width: 72px;
+        height: 72px;
+        border-radius: var(--radius-sm);
+        object-fit: cover;
+      }
+      .cart-item-info {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .cart-item-title {
+        display: flex;
+        justify-content: space-between;
+      }
+      .cart-item-name {
+        font-weight: 600;
+        font-size: 0.95rem;
+      }
+      .btn-delete {
+        color: var(--text-secondary);
+        font-size: 0.8rem;
+      }
+      .cart-item-bottom {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      /* 购物车底部结算栏 */
+      .cart-summary {
+        flex-shrink: 0;
+        background: var(--bg-card);
+        padding: 16px 20px;
+        box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.04);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .summary-price {
+        display: flex;
+        flex-direction: column;
+      }
+      .summary-label {
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+      }
+      .summary-total {
+        font-size: 1.3rem;
+        font-weight: 700;
+        color: var(--text-main);
+      }
+      .btn-checkout {
+        background: var(--text-main);
+        color: white;
+        padding: 12px 32px;
+        border-radius: 100px;
+        font-weight: 600;
+      }
+
+      .empty-cart {
+        text-align: center;
+        padding: 80px 20px;
+        color: var(--text-secondary);
+      }
+
+      /* =========================================
+           6. 桌面端适配 (优雅回退)
+           ========================================= */
+      @media (min-width: 768px) {
+        .app-container {
+          max-width: 1000px;
+          margin: 0 auto;
+          box-shadow: 0 0 40px rgba(0, 0, 0, 0.05);
+        }
+        .sidebar {
+          width: 140px;
+        }
+        .product-list {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+          gap: 16px;
+          align-content: start;
+        }
+        .product-card {
+          padding: 16px;
+          border: 1px solid var(--border-light);
+          border-radius: var(--radius-md);
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-container">
+      <header class="header">
+        <h1 id="site-title">鲜生超市</h1>
+      </header>
+
+      <main class="main-content">
+        <section id="shop-view">
+          <aside class="sidebar" id="sidebar"></aside>
+
+          <div class="shop-content">
+            <nav class="sub-category-nav" id="sub-cat-nav"></nav>
+            <div class="product-list" id="product-list"></div>
+          </div>
+        </section>
+
+        <section id="cart-view">
+          <div class="cart-scroll-area">
+            <div class="cart-list" id="cart-list"></div>
+          </div>
+          <div class="cart-summary" id="cart-summary" style="display: none">
+            <div class="summary-price">
+              <span class="summary-label">合计金额</span>
+              <span class="summary-total" id="summary-total">¥0.00</span>
+            </div>
+            <button class="btn-checkout" onclick="app.checkout()">
+              去结算
+            </button>
+          </div>
+        </section>
+      </main>
+
+      <nav class="bottom-nav">
+        <button class="nav-item active" onclick="app.switchTab('shop')">
+          <span class="nav-icon">⚲</span>
+          <span>分类选购</span>
+        </button>
+        <button class="nav-item" onclick="app.switchTab('cart')">
+          <span class="nav-icon">🛒</span>
+          <span>购物车</span>
+          <span class="cart-badge" id="cart-badge">0</span>
+        </button>
+      </nav>
+    </div>
+
+    <script>
+      const CONFIG = {
+        siteName: "鲜生超市",
+        targetEmail: "admin@supermarket.com",
+      };
+
+      // 定义两级分类结构字典 (用于规范分类显示顺序)
+      const CATEGORY_TREE = {
+        推荐: ["全部", "时令热卖", "折扣特惠"],
+        新鲜水果: ["全部", "苹果/梨", "葡萄/浆果", "柑橘/橙", "热带水果"],
+        应季蔬菜: ["全部", "绿叶菜", "根茎/茄果", "葱姜蒜"],
+        肉禽蛋品: ["全部", "猪肉", "牛羊肉", "禽类/蛋品"],
+        海鲜水产: ["全部", "鱼类", "虾蟹/贝类"],
+        乳品烘焙: ["全部", "鲜奶/酸奶", "面包/西点"],
+      };
+
+      // 商品数据：包含主分类(mainCat)和子分类(subCat)
+      const PRODUCTS = [
+        // 水果
+        {
+          id: 1,
+          name: "有机富士苹果",
+          mainCat: "新鲜水果",
+          subCat: "苹果/梨",
+          spec: "4个装 / 1kg",
+          price: 29.9,
+          origPrice: 39.9,
+          img: "https://images.unsplash.com/photo-1560806887-1e4cd0b6fac6?w=200&q=80",
+        },
+        {
+          id: 2,
+          name: "智利车厘子 JJJ",
+          mainCat: "新鲜水果",
+          subCat: "葡萄/浆果",
+          spec: "500g 鲜脆多汁",
+          price: 69.0,
+          origPrice: 89.0,
+          img: "https://images.unsplash.com/photo-1528821128474-27f963b062bf?w=200&q=80",
+        },
+        {
+          id: 3,
+          name: "阳光玫瑰青提",
+          mainCat: "新鲜水果",
+          subCat: "葡萄/浆果",
+          spec: "1串 / 500g",
+          price: 45.0,
+          origPrice: 58.0,
+          img: "https://images.unsplash.com/photo-1596365548325-1eb47b2c0199?w=200&q=80",
+        },
+        {
+          id: 4,
+          name: "都乐超甜蕉",
+          mainCat: "新鲜水果",
+          subCat: "热带水果",
+          spec: "1把 / 700g",
+          price: 12.9,
+          origPrice: 15.9,
+          img: "https://images.unsplash.com/photo-1603833665858-e61d17a86224?w=200&q=80",
+        },
+        {
+          id: 21,
+          name: "四川不知火丑橘",
+          mainCat: "新鲜水果",
+          subCat: "柑橘/橙",
+          spec: "1kg 细嫩化渣",
+          price: 18.8,
+          origPrice: 25.8,
+          img: "https://images.unsplash.com/photo-1557800636-894a64c1696f?w=200&q=80",
+        },
+
+        // 蔬菜
+        {
+          id: 5,
+          name: "水培奶油生菜",
+          mainCat: "应季蔬菜",
+          subCat: "绿叶菜",
+          spec: "250g 鲜嫩无沙",
+          price: 8.5,
+          origPrice: 12.0,
+          img: "https://images.unsplash.com/photo-1622206151226-18ca2c9ab4a1?w=200&q=80",
+        },
+        {
+          id: 6,
+          name: "山东本地大白菜",
+          mainCat: "应季蔬菜",
+          subCat: "绿叶菜",
+          spec: "1棵 / 1.5kg",
+          price: 4.9,
+          origPrice: 6.9,
+          img: "https://images.unsplash.com/photo-1598514982205-f36b96d1e8d4?w=200&q=80",
+        },
+        {
+          id: 7,
+          name: "有机红番茄",
+          mainCat: "应季蔬菜",
+          subCat: "根茎/茄果",
+          spec: "500g",
+          price: 9.9,
+          origPrice: 13.9,
+          img: "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=200&q=80",
+        },
+        {
+          id: 8,
+          name: "有机水洗胡萝卜",
+          mainCat: "应季蔬菜",
+          subCat: "根茎/茄果",
+          spec: "500g",
+          price: 5.9,
+          origPrice: 8.9,
+          img: "https://images.unsplash.com/photo-1598170845058-32b9d6a5da37?w=200&q=80",
+        },
+        {
+          id: 22,
+          name: "独头蒜/老姜组合",
+          mainCat: "应季蔬菜",
+          subCat: "葱姜蒜",
+          spec: "各250g",
+          price: 12.5,
+          origPrice: 15.0,
+          img: "https://images.unsplash.com/photo-1615486171448-4fd9a10313f8?w=200&q=80",
+        },
+
+        // 肉禽蛋
+        {
+          id: 9,
+          name: "澳洲 M3 眼肉牛排",
+          mainCat: "肉禽蛋品",
+          subCat: "牛羊肉",
+          spec: "200g 原切冷鲜",
+          price: 108.0,
+          origPrice: 138.0,
+          img: "https://images.unsplash.com/photo-1600891964092-4316c288032e?w=200&q=80",
+        },
+        {
+          id: 10,
+          name: "黑猪前腿肉",
+          mainCat: "肉禽蛋品",
+          subCat: "猪肉",
+          spec: "300g 肥瘦相间",
+          price: 28.0,
+          origPrice: 35.0,
+          img: "https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?w=200&q=80",
+        },
+        {
+          id: 11,
+          name: "散养土鸡蛋",
+          mainCat: "肉禽蛋品",
+          subCat: "禽类/蛋品",
+          spec: "10枚初产蛋",
+          price: 22.8,
+          origPrice: 28.8,
+          img: "https://images.unsplash.com/photo-1587486913049-53fc88980bfc?w=200&q=80",
+        },
+
+        // 海鲜
+        {
+          id: 12,
+          name: "冰鲜三文鱼中段",
+          mainCat: "海鲜水产",
+          subCat: "鱼类",
+          spec: "250g 刺身级",
+          price: 65.0,
+          origPrice: 88.0,
+          img: "https://images.unsplash.com/photo-1599084993091-1cb5c0721cc6?w=200&q=80",
+        },
+        {
+          id: 13,
+          name: "鲜活厄瓜多尔白虾",
+          mainCat: "海鲜水产",
+          subCat: "虾蟹/贝类",
+          spec: "500g 净重",
+          price: 49.9,
+          origPrice: 59.9,
+          img: "https://images.unsplash.com/photo-1565680018434-b513d5e5fd47?w=200&q=80",
+        },
+
+        // 乳品烘焙
+        {
+          id: 14,
+          name: "全脂巴氏鲜牛奶",
+          mainCat: "乳品烘焙",
+          subCat: "鲜奶/酸奶",
+          spec: "950ml",
+          price: 18.5,
+          origPrice: 22.0,
+          img: "https://images.unsplash.com/photo-1563636619-e9143da7973b?w=200&q=80",
+        },
+        {
+          id: 15,
+          name: "0蔗糖希腊酸奶",
+          mainCat: "乳品烘焙",
+          subCat: "鲜奶/酸奶",
+          spec: "135g x 3杯",
+          price: 29.9,
+          origPrice: 35.0,
+          img: "https://images.unsplash.com/photo-1488477181946-6428a0291777?w=200&q=80",
+        },
+        {
+          id: 16,
+          name: "法式黄油牛角包",
+          mainCat: "乳品烘焙",
+          subCat: "面包/西点",
+          spec: "3个装 / 现烤",
+          price: 25.0,
+          origPrice: 29.0,
+          img: "https://images.unsplash.com/photo-1549931319-a545dcf3bc73?w=200&q=80",
+        },
+
+        // 推荐分类（复用数据，用于首页展示）
+        {
+          id: 101,
+          name: "智利车厘子 JJJ (热卖)",
+          mainCat: "推荐",
+          subCat: "时令热卖",
+          spec: "500g",
+          price: 69.0,
+          origPrice: 89.0,
+          img: "https://images.unsplash.com/photo-1528821128474-27f963b062bf?w=200&q=80",
+        },
+        {
+          id: 102,
+          name: "全脂鲜牛奶 (限时)",
+          mainCat: "推荐",
+          subCat: "折扣特惠",
+          spec: "950ml",
+          price: 15.9,
+          origPrice: 22.0,
+          img: "https://images.unsplash.com/photo-1563636619-e9143da7973b?w=200&q=80",
+        },
+      ];
+
+      const app = {
+        cart: [],
+        currentMainCat: "推荐",
+        currentSubCat: "全部",
+
+        init() {
+          document.getElementById("site-title").innerText = CONFIG.siteName;
+          document.title = CONFIG.siteName;
+          const savedCart = localStorage.getItem("fresh_cart");
+          if (savedCart) this.cart = JSON.parse(savedCart);
+
+          this.renderMainCategories();
+          this.renderSubCategories();
+          this.renderProducts();
+          this.updateCartBadge();
+        },
+
+        // 1. 渲染主分类 (左栏)
+        renderMainCategories() {
+          const sidebar = document.getElementById("sidebar");
+          const mainCats = Object.keys(CATEGORY_TREE);
+          sidebar.innerHTML = mainCats
+            .map(
+              (cat) => `
+                    <div class="category-item ${cat === this.currentMainCat ? "active" : ""}" 
+                         onclick="app.setMainCategory('${cat}')">
+                        ${cat}
+                    </div>
+                `,
+            )
+            .join("");
+        },
+
+        setMainCategory(cat) {
+          this.currentMainCat = cat;
+          this.currentSubCat = "全部"; // 切换主分类时，重置子分类
+          this.renderMainCategories();
+          this.renderSubCategories();
+          this.renderProducts();
+          // 列表平滑滚动回顶部
+          document
+            .getElementById("product-list")
+            .scrollTo({ top: 0, behavior: "smooth" });
+        },
+
+        // 2. 渲染子分类 (右侧上方)
+        renderSubCategories() {
+          const nav = document.getElementById("sub-cat-nav");
+          const subCats = CATEGORY_TREE[this.currentMainCat] || ["全部"];
+          nav.innerHTML = subCats
+            .map(
+              (sub) => `
+                    <div class="sub-cat-item ${sub === this.currentSubCat ? "active" : ""}" 
+                         onclick="app.setSubCategory('${sub}')">
+                        ${sub}
+                    </div>
+                `,
+            )
+            .join("");
+        },
+
+        setSubCategory(sub) {
+          this.currentSubCat = sub;
+          this.renderSubCategories();
+          this.renderProducts();
+        },
+
+        // 3. 渲染商品列表 (右侧下方)
+        renderProducts() {
+          const list = document.getElementById("product-list");
+
+          // 数据过滤
+          let filtered = PRODUCTS.filter(
+            (p) => p.mainCat === this.currentMainCat,
+          );
+          if (this.currentSubCat !== "全部") {
+            filtered = filtered.filter((p) => p.subCat === this.currentSubCat);
+          }
+
+          list.innerHTML = filtered
+            .map((product) => {
+              const cartItem = this.cart.find((c) => c.id === product.id);
+              const qtyInCart = cartItem ? cartItem.qty : 0;
+
+              return `
+                        <div class="product-card">
+                            <div class="product-img-wrap">
+                                <img src="${product.img}" alt="${product.name}" loading="lazy">
+                            </div>
+                            <div class="product-info">
+                                <div>
+                                    <h3 class="product-name">${product.name}</h3>
+                                    <p class="product-spec">${product.spec}</p>
+                                </div>
+                                <div class="product-bottom-row">
+                                    <div class="price-box">
+                                        <span class="price-current">¥${product.price.toFixed(2)}</span>
+                                        <span class="price-original">¥${product.origPrice.toFixed(2)}</span>
+                                    </div>
+                                    <div class="action-area">
+                                        ${
+                                          qtyInCart > 0
+                                            ? `
+                                            <div class="qty-ctrl-small" style="display:flex">
+                                                <button class="qty-btn-s" onclick="app.updateCart(${product.id}, -1)">-</button>
+                                                <span class="qty-val-s">${qtyInCart}</span>
+                                                <button class="qty-btn-s" onclick="app.updateCart(${product.id}, 1)">+</button>
+                                            </div>
+                                        `
+                                            : `
+                                            <button class="btn-add-circle" onclick="app.updateCart(${product.id}, 1)">+</button>
+                                        `
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+            })
+            .join("");
+        },
+
+        // 4. 购物车逻辑
+        updateCart(id, delta) {
+          const product = PRODUCTS.find((p) => p.id === id);
+          let existing = this.cart.find((c) => c.id === id);
+
+          if (existing) {
+            existing.qty += delta;
+            if (existing.qty <= 0) {
+              this.cart = this.cart.filter((c) => c.id !== id);
+            }
+          } else if (delta > 0) {
+            this.cart.push({ ...product, qty: delta });
+          }
+
+          this.saveCart();
+          this.renderProducts(); // 刷新选购页的数量显示
+          if (document.getElementById("cart-view").style.display === "flex") {
+            this.renderCartPage(); // 如果在购物车页面，同步刷新
+          }
+        },
+
+        saveCart() {
+          localStorage.setItem("fresh_cart", JSON.stringify(this.cart));
+          this.updateCartBadge();
+        },
+
+        updateCartBadge() {
+          const badge = document.getElementById("cart-badge");
+          const totalQty = this.cart.reduce((sum, item) => sum + item.qty, 0);
+          if (totalQty > 0) {
+            badge.innerText = totalQty > 99 ? "99+" : totalQty;
+            badge.style.display = "block";
+          } else {
+            badge.style.display = "none";
+          }
+        },
+
+        // 5. 渲染购物车页面
+        renderCartPage() {
+          const list = document.getElementById("cart-list");
+          const summary = document.getElementById("cart-summary");
+
+          if (this.cart.length === 0) {
+            list.parentElement.innerHTML = `<div class="empty-cart">
+                        <div style="font-size:3rem; margin-bottom:12px;">🛒</div>
+                        <h3>购物车空空如也</h3>
+                        <p style="margin-top:8px;font-size:0.9rem">去挑选一些新鲜好物吧</p>
+                    </div>`;
+            summary.style.display = "none";
+            return;
+          }
+
+          // 恢复包裹层结构
+          if (!document.querySelector(".cart-list")) {
+            document.querySelector(".cart-scroll-area").innerHTML =
+              `<div class="cart-list" id="cart-list"></div>`;
+          }
+          const newList = document.getElementById("cart-list");
+
+          newList.innerHTML = this.cart
+            .map(
+              (item) => `
+                    <div class="cart-item">
+                        <img class="cart-item-img" src="${item.img}">
+                        <div class="cart-item-info">
+                            <div class="cart-item-title">
+                                <span class="cart-item-name">${item.name}</span>
+                                <button class="btn-delete" onclick="app.updateCart(${item.id}, -${item.qty})">删除</button>
+                            </div>
+                            <div class="cart-item-bottom">
+                                <span style="color:var(--text-main);font-weight:600">¥${item.price.toFixed(2)}</span>
+                                <div class="qty-ctrl-small" style="display:flex">
+                                    <button class="qty-btn-s" onclick="app.updateCart(${item.id}, -1)">-</button>
+                                    <span class="qty-val-s">${item.qty}</span>
+                                    <button class="qty-btn-s" onclick="app.updateCart(${item.id}, 1)">+</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `,
+            )
+            .join("");
+
+          summary.style.display = "flex";
+          const total = this.cart.reduce(
+            (sum, item) => sum + item.price * item.qty,
+            0,
+          );
+          document.getElementById("summary-total").innerText =
+            `¥${total.toFixed(2)}`;
+        },
+
+        // 6. 视图切换
+        switchTab(tabId) {
+          document.getElementById("shop-view").style.display =
+            tabId === "shop" ? "flex" : "none";
+          document.getElementById("cart-view").style.display =
+            tabId === "cart" ? "flex" : "none";
+
+          document
+            .querySelectorAll(".nav-item")
+            .forEach((el) => el.classList.remove("active"));
+          event.currentTarget.classList.add("active");
+
+          if (tabId === "cart") {
+            this.renderCartPage();
+          } else {
+            this.renderProducts(); // 切换回商店时确保数据最新
+          }
+        },
+
+        // 7. 结账生成订单邮件
+        checkout() {
+          if (this.cart.length === 0) return;
+
+          const now = new Date();
+          const timeStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+          const subject = `新订单 - 鲜生超市 [${timeStr}]`;
+
+          let bodyText = `【新订单详情】\n下单时间：${timeStr}\n\n`;
+          let total = 0;
+
+          this.cart.forEach((item, index) => {
+            const subtotal = item.price * item.qty;
+            total += subtotal;
+            bodyText += `${index + 1}. ${item.name} (${item.spec})\n`;
+            bodyText += `   单价: ¥${item.price.toFixed(2)}  x${item.qty} = ¥${subtotal.toFixed(2)}\n`;
+          });
+
+          bodyText += `\n------------------------\n`;
+          bodyText += `总计金额：¥${total.toFixed(2)}\n`;
+          bodyText += `------------------------\n`;
+
+          window.location.href = `mailto:${CONFIG.targetEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyText)}`;
+        },
+      };
+
+      window.addEventListener("DOMContentLoaded", () => app.init());
+    </script>
+  </body>
+</html>
